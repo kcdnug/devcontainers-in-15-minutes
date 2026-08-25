@@ -31,6 +31,18 @@
     }
   },
 
+  // Named volumes: the things you want to OUTLIVE the container.
+  // The container is disposable; these are not. Note these are Docker
+  // volumes, not bind mounts -- nothing on the host filesystem is exposed.
+  "mounts": [
+    // Shell history. Rebuild the container, keep your up-arrow.
+    "source=kcdnug-bashhistory,target=/commandhistory,type=volume",
+
+    // Claude Code's user-level config: your theme, your model, your own
+    // permission rules, and your session history.
+    "source=kcdnug-claude,target=/home/vscode/.claude,type=volume"
+  ],
+
   // Runs once, after the container is created, before you get a prompt.
   // This is where "clone and go" actually comes from.
   "postCreateCommand": "bash .devcontainer/post-create.sh",
@@ -62,7 +74,13 @@
   // never get committed.
   "remoteEnv": {
     "DOTNET_RUNNING_IN_CONTAINER": "true",
-    "ASPNETCORE_ENVIRONMENT": "Development"
+    "ASPNETCORE_ENVIRONMENT": "Development",
+
+    // Point bash at the volume instead of the container's throwaway home.
+    // "history -a" appends after every command, so history survives even
+    // if the container is killed rather than exited cleanly.
+    "HISTFILE": "/commandhistory/.bash_history",
+    "PROMPT_COMMAND": "history -a"
   }
 
   // --- Things to mention but NOT enable for a 15 minute talk ---

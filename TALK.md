@@ -46,17 +46,33 @@ README has the output. Talk through `devcontainer.json` on screen and show
 
 ## Timing
 
-| Time | Section | Beat |
-|---|---|---|
-| 0:00–2:00 | The problem | Onboarding pain, everyone nods |
-| 2:00–4:00 | What a dev container is | One file, three things |
-| 4:00–8:00 | **Demo: the file** | Walk `devcontainer.json`, reopen, `/whoami` |
-| 8:00–12:00 | **The agent angle** | Blast radius — the real payoff |
-| 12:00–14:00 | Caveats + going further | Be honest, stay credible |
-| 14:00–15:00 | Close + links | QR / repo URL |
+14 slides. This is tight for 15 minutes — see the cut list below.
 
-Watch the clock at **8:00**. If you're behind, cut the `/talks` endpoint and go
-straight to the agent section — that's the part people haven't heard before.
+| Time | Slides | Section | Beat |
+|---|---|---|---|
+| 0:00–1:30 | 1–2 | The problem | Onboarding pain, everyone nods |
+| 1:30–3:30 | 3–4 | What a dev container is | One file, three things |
+| 3:30–7:30 | 5–6 | **Demo: the file** | Walk `devcontainer.json`, reopen, `/whoami` |
+| 7:30–11:00 | 7–9 | **The agent angle** | Blast radius — the real payoff |
+| 11:00–12:30 | 10–11 | Persistence | Volumes, dotfiles, Copilot |
+| 12:30–13:45 | 12 | Caveats | Be honest, stay credible |
+| 13:45–15:00 | 13–14 | Further + close | QR / repo URL |
+
+**Checkpoint: you want to be leaving the `/whoami` demo at 7:30.** If you're
+past 8:30 there, start cutting.
+
+**Cut in this order:**
+1. The `/talks` endpoint in the demo — `/whoami` alone makes the point.
+2. Slide 13 (going further) — the perf tip is the only line worth saving; say
+   it as an aside on slide 12.
+3. Slide 11 (dotfiles / Copilot) — fold it into one sentence on slide 10:
+   "dotfiles are a user setting, and Copilot auth forwards from the host
+   automatically."
+4. Slide 2 (the pain list) — if the hands went up on your opening question,
+   the room has already made this slide's argument for you.
+
+**Never cut slide 12 (caveats).** Naming the limits is what buys you the
+credibility for everything else.
 
 ---
 
@@ -176,7 +192,51 @@ The line to land it:
 > "The sandbox does the job the confirmation prompts were doing. That's what
 > makes turning the agent loose an engineering decision instead of a shrug."
 
-## 12:00 — Caveats (2 min)
+## 11:00 — Persistence (1.5 min)
+
+Set it up as the objection the room is already forming:
+
+> "Okay, but if I throw the container away, do I reconfigure everything every
+> time? My history, my agent settings, my aliases?"
+
+Three answers, and the split is the interesting part:
+
+**Named volumes** for state the container generates — bash history and
+`~/.claude` (your theme, default model, personal permission rules, session
+history). Show the `mounts` block on the slide.
+
+> "These are volumes, not bind mounts. Docker manages the storage — I get
+> persistence without handing the container a path on my laptop. I didn't give
+> back the isolation I came for."
+
+**A dotfiles repo** for personal preferences — and stress that it's a *VS Code
+user setting*, not a repo setting:
+
+> "My aliases follow me into every container I ever build. They don't get
+> imposed on my teammates through this repo."
+
+**Nothing at all** for Copilot — VS Code forwards the host auth session to the
+extension in the container.
+
+The organizing line:
+
+> "Team config goes in the repo. Personal config follows the person.
+> Credentials stay out of both."
+
+### Live demo if you have the time (30 sec, high impact)
+
+```bash
+# in the container
+echo "remember-this-command"        # any command, it lands in history
+exit
+devcontainer up --workspace-folder . --remove-existing-container
+# reattach, press up-arrow -- it's there, in a brand new container
+```
+
+I verified this end to end: container ID changed from `31a26033` to
+`860154be`, and both `/commandhistory/.bash_history` and `~/.claude` survived.
+
+## 12:30 — Caveats (1.25 min)
 
 **Don't skip this.** Being the person who names the limits is what makes the
 rest credible to a room of senior devs.
@@ -187,6 +247,8 @@ rest credible to a room of senior devs.
   `postCreate` if that matters to you.
 - **Anything you bind-mount is in scope.** Mount your home directory and
   you've undone the thing you came for.
+- **Persisted config can hold credentials.** The volume that keeps your agent
+  signed in is holding a token. Fine trade — make it on purpose.
 - It doesn't make the agent's code correct. **Still review the diff.**
 
 Then, going further (fast, one line each):
@@ -226,6 +288,25 @@ keep a separate dev one.
 **"Does the agent need its own API key in there?"**
 Yes, and pass it via `remoteEnv` from your host environment rather than putting
 it in the committed file — same rule as any other secret.
+
+**"Can I share one volume across all my projects?"**
+Yes — volume names are global to the Docker host, so pointing several repos at
+`source=my-claude-config` gives them one shared config. Trade-off: they also
+share history and session state, which is usually what you want for agent
+settings and usually not what you want for shell history.
+
+**"Where do those volumes actually live, and how do I clear them?"**
+`docker volume ls`, and `docker volume rm kcdnug-claude`. They survive
+container deletion, image pruning, and `docker system prune` unless you pass
+`--volumes` — which is the point, and also the gotcha if you were expecting a
+clean slate.
+
+**"Doesn't mounting my config back in defeat the isolation?"**
+Good question, and partly yes — that's why the split matters. A named volume
+is Docker-managed storage, not a window onto your host filesystem, so the
+container still can't see `~/.ssh` or your other repos. But if the persisted
+config contains a signed-in session, you are choosing to keep a credential in
+the box. Reasonable trade; just not a free one.
 
 **"Isn't this just a VM?"**
 Containers share the host kernel, so they're much lighter and start in seconds.

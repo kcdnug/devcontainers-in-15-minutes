@@ -345,6 +345,42 @@
     margin-bottom: -.1em;
   }
 
+  /* ---------- keep vs throw away ---------- */
+  .persist {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.6em;
+  }
+  .plist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .5em;
+    font-family: var(--mono);
+    font-size: .92em;
+  }
+  .plist li {
+    display: flex;
+    gap: .7em;
+    align-items: baseline;
+    color: var(--ink-2);
+  }
+  .plist.gone li { opacity: .6; }
+  .plist.gone li::before {
+    content: "\00d7";
+    color: var(--danger);
+    font-weight: 700;
+    flex: none;
+  }
+  .plist.kept li::before {
+    content: "\2713";
+    color: var(--ok);
+    font-weight: 700;
+    flex: none;
+  }
+
   /* ---------- four points ---------- */
   .quad {
     display: grid;
@@ -667,18 +703,72 @@
 
   <!-- 10 -->
   <section class="slide">
+    <div class="eyebrow">The obvious objection</div>
+    <h2>"So I reconfigure everything every rebuild?"</h2>
+    <div class="persist">
+      <div>
+        <div class="panel-label">Throw away</div>
+        <ul class="plist gone">
+          <li>the container</li>
+          <li>installed packages</li>
+          <li>build output</li>
+          <li>anything you can rebuild</li>
+        </ul>
+      </div>
+      <div>
+        <div class="panel-label">Keep — in a named volume</div>
+        <ul class="plist kept">
+          <li>bash history</li>
+          <li>~/.claude — settings, session history</li>
+          <li>your dotfiles</li>
+        </ul>
+      </div>
+    </div>
+    <div class="code" style="margin-top:1.3em">{ <span class="k">"mounts"</span>: [
+    <span class="s">"source=kcdnug-bashhistory,target=/commandhistory,type=volume"</span>,
+    <span class="s">"source=kcdnug-claude,target=/home/vscode/.claude,type=volume"</span>
+  ],
+  <span class="k">"remoteEnv"</span>: { <span class="k">"HISTFILE"</span>: <span class="s">"/commandhistory/.bash_history"</span> } }</div>
+    <p class="code-note">Volumes, not bind mounts — Docker-managed storage, so nothing on your host filesystem is exposed.</p>
+    <div class="notes"><b>Demo if you have time</b>Write something, rebuild the container, press up-arrow. I verified this: new container ID, history and ~/.claude both survived. Say "the container is disposable; your setup isn't."</div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="eyebrow">The rest of your setup</div>
+    <h2>Dotfiles and Copilot need <em>no</em> volume</h2>
+    <div class="quad">
+      <div>
+        <h3>Your dotfiles</h3>
+        <p>VS Code clones and installs a dotfiles repo into every container it builds. A user setting, not a repo one — so your aliases follow you without imposing them on teammates.</p>
+      </div>
+      <div>
+        <h3>Copilot &amp; GitHub sign-in</h3>
+        <p>Nothing to configure. VS Code brokers the auth session from the host to the extension in the container. It re-uses your existing sign-in.</p>
+      </div>
+    </div>
+    <div class="code" style="margin-top:1.1em"><span class="c">// VS Code user settings.json — yours, not the repo's</span>
+<span class="k">"dotfiles.repository"</span>: <span class="s">"your-gh-id/dotfiles"</span>,
+<span class="k">"dotfiles.installCommand"</span>: <span class="s">"install.sh"</span></div>
+    <p class="sub">The split that matters: <strong>team config goes in the repo</strong>, <strong>personal config follows the person</strong>. Nobody has to argue about your prompt theme in a pull request.</p>
+    <div class="notes"><b>Honest caveat</b>Copilot auth forwarding is the intended design but has a history of flaking in containers — sign-in occasionally hangs. If someone reports that, it's a known issue, not their setup.</div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
     <div class="eyebrow">Being honest</div>
     <h2>What this is <em>not</em></h2>
     <ul class="caveats">
       <li><strong>Isolation, not a security boundary.</strong> It shares the host kernel. Against a determined attacker it is not a VM, and you shouldn't pitch it as one.</li>
       <li><strong>The agent still has network.</strong> It can reach the internet and anything your container can route to. Firewall it in <code>postCreate</code> if that matters.</li>
       <li><strong>Anything you bind-mount is in scope.</strong> Mount your whole home directory and you've undone the thing you came for.</li>
+      <li><strong>Persisted config can hold credentials.</strong> A volume that keeps your agent signed in is keeping a token. Convenient, and a real widening of what lives in the box — decide that on purpose.</li>
       <li><strong>It doesn't make the code correct.</strong> The sandbox limits what the agent can touch, not whether it was right. Review the diff.</li>
     </ul>
     <div class="notes"><b>Credibility</b>Do not skip this slide. Naming the limits yourself is what makes a room of senior devs trust the rest of the talk.</div>
   </section>
 
-  <!-- 11 -->
+  <!-- 13 -->
   <section class="slide">
     <div class="eyebrow">Going further</div>
     <h2>When you get back to work</h2>
@@ -700,7 +790,7 @@
     <div class="notes"><b>Practical</b>The perf tip is the single most useful thing you can give someone who tried dev containers once, found them slow, and gave up.</div>
   </section>
 
-  <!-- 12 -->
+  <!-- 14 -->
   <section class="slide">
     <div class="eyebrow">Thanks — questions?</div>
     <p class="big">One file. No more tribal knowledge, and a room your agent <em>can't wander out of</em>.</p>

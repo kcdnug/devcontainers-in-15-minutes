@@ -76,6 +76,66 @@ host at runtime:
 
 The value comes from your host shell; the file stays clean.
 
+## Keeping your setup across rebuilds
+
+The usual objection: "if the container is disposable, do I reconfigure my
+whole world every time I rebuild?" No. Split it three ways.
+
+### 1. Named volumes — for state the container generates
+
+Docker-managed storage that outlives any individual container. Crucially these
+are **volumes, not bind mounts**, so nothing on your host filesystem is exposed
+— you get persistence without giving back the isolation.
+
+```jsonc
+"mounts": [
+  "source=kcdnug-bashhistory,target=/commandhistory,type=volume",
+  "source=kcdnug-claude,target=/home/vscode/.claude,type=volume"
+],
+"remoteEnv": {
+  "HISTFILE": "/commandhistory/.bash_history",
+  "PROMPT_COMMAND": "history -a"   // append after every command
+}
+```
+
+`~/.claude` holds your user-level Claude Code settings — theme, default model,
+your own permission rules — plus session history. Mounting it means a rebuild
+doesn't cost you any of that. (`CLAUDE_CONFIG_DIR` relocates the whole
+directory if you'd rather point it somewhere else.)
+
+Volume mount points are created root-owned, so `post-create.sh` chowns them:
+
+```bash
+sudo chown -R "$(whoami)": /commandhistory "$HOME/.claude"
+```
+
+**Verified:** write to history, `devcontainer up --remove-existing-container`,
+and the history is still there in a container with a brand-new ID.
+
+### 2. A dotfiles repo — for personal preferences
+
+This is a **VS Code user setting**, not a repo setting, which is exactly the
+point: your aliases follow you into every container you ever build, without
+being imposed on teammates through this repo.
+
+```jsonc
+// your VS Code settings.json
+"dotfiles.repository": "your-gh-id/dotfiles",
+"dotfiles.targetPath": "~/dotfiles",
+"dotfiles.installCommand": "install.sh"
+```
+
+### 3. Nothing at all — for Copilot and GitHub sign-in
+
+VS Code brokers its authentication session from the host through to extensions
+running in the container, so Copilot generally picks up your existing sign-in
+with no configuration. Worth knowing: this has a history of flaking, and
+sign-in inside a container sometimes hangs. It's a known issue rather than
+something you misconfigured.
+
+The organizing principle: **team config goes in the repo, personal config
+follows the person, and credentials stay out of both.**
+
 ### Honest caveats
 
 Say these out loud so nobody leaves overconfident:
@@ -87,6 +147,9 @@ Say these out loud so nobody leaves overconfident:
   in `postCreate` if you need to.
 - **Anything you bind-mount is in scope.** Mount your whole home directory and
   you've undone the isolation you came for.
+- **Persisted config can hold credentials.** A volume that keeps your agent
+  signed in is a volume holding a token. That's a reasonable trade, but make
+  it deliberately rather than by accident.
 - Bugs still ship. The sandbox limits what the agent can *touch*, not whether
   the code it writes is correct. Review the diff.
 
