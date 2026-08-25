@@ -162,7 +162,7 @@
     font-weight: 700;
     margin: 0 0 .85em;
     text-wrap: balance;
-    max-width: 20ch;
+    width: 100%;
   }
 
   .lede {
@@ -181,7 +181,7 @@
     letter-spacing: -.032em;
     font-weight: 700;
     margin: 0;
-    max-width: 22ch;
+    width: 100%;
     text-wrap: balance;
   }
   .big em {
@@ -194,7 +194,7 @@
     font-size: 1.05em;
     line-height: 1.55;
     color: var(--ink-2);
-    max-width: 46ch;
+    width: 100%;
   }
 
   /* ---------- title slide ---------- */
@@ -221,12 +221,14 @@
     display: flex;
     flex-direction: column;
     gap: .85em;
-    max-width: 40ch;
+    width: 100%;
+    max-width: none;
   }
   .pain li {
     display: flex;
     gap: .9em;
     align-items: baseline;
+    width: 100%;
     font-size: 1.12em;
     line-height: 1.45;
     color: var(--ink-2);
@@ -409,15 +411,18 @@
     display: flex;
     flex-direction: column;
     gap: 1em;
-    max-width: 52ch;
+    max-width: 100%;
   }
   .caveats li {
     display: flex;
     gap: 1em;
-    align-items: baseline;
+    align-items: start;
     font-size: 1.02em;
     line-height: 1.5;
     color: var(--ink-2);
+  }
+  .caveats li .caveat-text {
+    min-width: 0;
   }
   .caveats li::before {
     content: "!";
@@ -568,7 +573,7 @@
   <section class="slide">
     <div class="eyebrow">The actual root cause</div>
     <p class="big">Your environment is <em>tribal knowledge</em>. Your code is version controlled.</p>
-    <p class="sub">Two sources of truth, and only one of them has a history. They drift apart from the day the project starts, and the README is always losing.</p>
+    <p class="sub">Two sources of truth, and only one of them has a history.<br/>They drift apart from the day the project starts, and the README is always losing.</p>
     <div class="notes"><b>Thesis</b>This is the whole talk in one slide. Say it, then pause. "Dev containers make the environment a file in the repo. Everything else is detail."</div>
   </section>
 
@@ -590,7 +595,11 @@
         <p>Everything the README used to ask you to do by hand, run once, automatically.</p>
       </li>
     </ul>
-    <p class="sub">Your code runs on Linux in the container. Your editor stays native on Windows. You are <strong>not</strong> remoting into a slow VM — the UI is local, the compiler is in the box.</p>
+    <ul class="pain">
+      <li>Your code runs on Linux in the container.</li>
+      <li>Your editor stays native on Windows.</li>
+      <li>You are <strong>not</strong> remoting into a slow VM — the UI is local, the compiler is in the box.</li>
+    </ul>
     <div class="notes"><b>Correct a misconception</b>People assume this is Remote Desktop into a VM. It isn't. Say the "UI is local, compiler is in the box" line clearly — it's the thing that converts skeptics.</div>
   </section>
 
@@ -634,7 +643,7 @@
   <!-- 7 -->
   <section class="slide">
     <div class="eyebrow">Part two</div>
-    <p class="big">That's the 2019 pitch. Here's why they got <em>more</em> interesting.</p>
+    <p class="big">That's the 2019 pitch.<br/>Here's why they got <em>more</em> interesting.</p>
     <p class="sub">Onboarding was always a good reason. It stopped being the most interesting one the day we started handing our terminals to coding agents.</p>
     <div class="notes"><b>Pivot</b>Signal clearly that you're changing gears. This is the part of the talk they haven't heard at every other user group.</div>
   </section>
@@ -759,11 +768,11 @@
     <div class="eyebrow">Being honest</div>
     <h2>What this is <em>not</em></h2>
     <ul class="caveats">
-      <li><strong>Isolation, not a security boundary.</strong> It shares the host kernel. Against a determined attacker it is not a VM, and you shouldn't pitch it as one.</li>
-      <li><strong>The agent still has network.</strong> It can reach the internet and anything your container can route to. Firewall it in <code>postCreate</code> if that matters.</li>
-      <li><strong>Anything you bind-mount is in scope.</strong> Mount your whole home directory and you've undone the thing you came for.</li>
-      <li><strong>Persisted config can hold credentials.</strong> A volume that keeps your agent signed in is keeping a token. Convenient, and a real widening of what lives in the box — decide that on purpose.</li>
-      <li><strong>It doesn't make the code correct.</strong> The sandbox limits what the agent can touch, not whether it was right. Review the diff.</li>
+      <li><span class="caveat-text"><strong>Isolation, not a security boundary.</strong><br/>It shares the host kernel. Against a determined attacker it is not a VM, and you shouldn't pitch it as one.</span></li>
+      <li><span class="caveat-text"><strong>The agent still has network.</strong><br/>It can reach the internet and anything your container can route to. Firewall it in <code>postCreate</code> if that matters.</span></li>
+      <li><span class="caveat-text"><strong>Anything you bind-mount is in scope.</strong><br/>Mount your whole home directory and you've undone the thing you came for.</span></li>
+      <li><span class="caveat-text"><strong>Persisted config can hold credentials.</strong><br/>A volume that keeps your agent signed in is keeping a token. Convenient, and a real widening of what lives in the box — decide that on purpose.</span></li>
+      <li><span class="caveat-text"><strong>It doesn't make the code correct.</strong><br/>The sandbox limits what the agent can touch, not whether it was right. Review the diff.</span></li>
     </ul>
     <div class="notes"><b>Credibility</b>Do not skip this slide. Naming the limits yourself is what makes a room of senior devs trust the rest of the talk.</div>
   </section>
