@@ -15,10 +15,9 @@ dotnet restore src/KcdnugApi/KcdnugApi.csproj
 echo "==> Trusting the local dev HTTPS certificate"
 dotnet dev-certs https --trust 2>/dev/null || true
 
-echo "==> Installing Claude Code into the container"
-# The agent lives in the sandbox, not on your laptop. It can only reach
-# what this container can reach.
-npm install -g @anthropic-ai/claude-code
+# Claude Code and the Copilot CLI are installed by devcontainer features,
+# not from here. The agents live in the sandbox, not on your laptop -- they
+# can only reach what this container can reach.
 
 echo ""
 echo "  Ready. Try:"
