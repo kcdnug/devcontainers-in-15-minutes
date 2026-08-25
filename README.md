@@ -162,6 +162,10 @@ Say these out loud so nobody leaves overconfident:
 - Faster restores: bind-mount the host NuGet cache (commented example in
   `devcontainer.json`).
 
+## License
+
+[MIT](LICENSE) — take it, fork it, use it for your own talk.
+
 ## Links
 
 - Spec and schema — <https://containers.dev>
