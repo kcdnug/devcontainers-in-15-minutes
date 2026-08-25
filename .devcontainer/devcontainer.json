@@ -1,0 +1,77 @@
+{
+  // ---------------------------------------------------------------------
+  // KCDNUG Dev Containers demo.
+  // This one file is the whole story: it describes the machine your code
+  // needs, and it lives in the repo next to the code.
+  // Spec + schema: https://containers.dev/implementors/json_reference/
+  // ---------------------------------------------------------------------
+  "name": "KCDNUG API",
+
+  // Start from a maintained base image instead of writing a Dockerfile.
+  // The "1-9.0" tag tracks the .NET 9 image and keeps getting patched.
+  "image": "mcr.microsoft.com/devcontainers/dotnet:1-9.0-bookworm",
+
+  // Features are composable installers. Each one is a small OCI package
+  // that knows how to install itself into any base image, in order.
+  // Browse them: https://containers.dev/features
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "lts"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  // Ports the container should surface on the host. "notify" pops the
+  // toast in VS Code; "silent" just forwards it.
+  "forwardPorts": [5080],
+  "portsAttributes": {
+    "5080": {
+      "label": "KCDNUG API",
+      "onAutoForward": "notify"
+    }
+  },
+
+  // Runs once, after the container is created, before you get a prompt.
+  // This is where "clone and go" actually comes from.
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "customizations": {
+    "vscode": {
+      // Extensions install *into the container*, so every teammate gets
+      // the same analyzers and formatters. No more "works on my machine"
+      // because someone is missing a linter.
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "ms-dotnettools.csharp",
+        "editorconfig.editorconfig",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "dotnet.defaultSolution": "disable",
+        "editor.formatOnSave": true,
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+
+  // Run as a non-root user. The image ships one called "vscode".
+  "remoteUser": "vscode",
+
+  // Environment inside the container. Note what is NOT here: secrets.
+  // Real secrets come from the host at runtime (see README) so they
+  // never get committed.
+  "remoteEnv": {
+    "DOTNET_RUNNING_IN_CONTAINER": "true",
+    "ASPNETCORE_ENVIRONMENT": "Development"
+  }
+
+  // --- Things to mention but NOT enable for a 15 minute talk ---
+  //
+  // "mounts": reuse the host NuGet cache so restores are fast:
+  //   "mounts": ["source=${localEnv:USERPROFILE}/.nuget/packages,target=/home/vscode/.nuget/packages,type=bind"]
+  //
+  // Docker inside the container, for testcontainers / compose:
+  //   "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  //
+  // Multi-service setups swap "image" for "dockerComposeFile" + "service".
+}

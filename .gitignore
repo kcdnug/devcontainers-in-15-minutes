@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Local secrets for the demo. Never commit these.
+.devcontainer/devcontainer.local.json
+.env
+
+# Per-machine agent permission grants. The shared rules live in
+# .claude/settings.json, which IS committed.
+.claude/settings.local.json
